@@ -1,12 +1,14 @@
 package com.example.environmentapp.pages
 
 import android.Manifest
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -33,6 +35,14 @@ fun HomePage(
     val context = LocalContext.current
     var capturedImageUri by remember { mutableStateOf<Uri?>(null) }
     var permissionGranted by remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? Activity
+
+    var showConfirmationDialog by remember { mutableStateOf(false) }
+
+    // Handle back press
+    BackHandler {
+        showConfirmationDialog = true
+    }
 
     // Launcher to request camera permission
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -62,7 +72,7 @@ fun HomePage(
             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             put(MediaStore.MediaColumns.DISPLAY_NAME, "IMG_$timeStamp.jpg")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/EnvironmentApp")
         }
         return contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
     }
@@ -105,5 +115,26 @@ fun HomePage(
                     .height(200.dp)
             )
         }
+    }
+
+    // Exit Confirmation Dialog
+    if (showConfirmationDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showConfirmationDialog = false },
+            title = { Text("Exit App?") },
+            text = { Text("Are you sure you want to exit?") },
+            confirmButton = {
+                Button(onClick = {
+                    activity?.finish() // Exits the app
+                }) {
+                    Text("Yes")
+                }
+            },
+            dismissButton = {
+                Button(onClick = { showConfirmationDialog = false }) {
+                    Text("No")
+                }
+            }
+        )
     }
 }
